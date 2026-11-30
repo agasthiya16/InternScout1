@@ -1,0 +1,6 @@
+
+streamlit
+playwright
+python-dotenv
+beautifulsoup4
+pytest
