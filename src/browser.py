@@ -29,13 +29,15 @@ PUBLIC_INTERNSHIP_SOURCES = {
         "https://internshala.com/internships/",
 
     "India Tech Internships Tracker JSON":
-        "https://raw.githubusercontent.com/Sarthzk/internship-tracker/main/data/listings.json"
-}
+        "https://raw.githubusercontent.com/Sarthzk/internship-tracker/main/data/listings.json",
 
+    "Global Tech Internships Tracker":
+        "https://internscan.vercel.app/api/active.json"
+}
 JSON_INTERNSHIP_SOURCES = {
-    "https://raw.githubusercontent.com/Sarthzk/internship-tracker/main/data/listings.json"
+    "https://raw.githubusercontent.com/Sarthzk/internship-tracker/main/data/listings.json",
+    "https://internscan.vercel.app/api/active.json"
 }
-
 GENERIC_PAGE_NAMES = {
     "internships",
     "jobs",

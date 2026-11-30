@@ -97,8 +97,11 @@ def prepare_internship_record(internship):
         }
 
     record = {
+        
         "title": internship["title"].strip(),
         "company": internship["company"].strip(),
+        "category": internship.get("category") or NOT_STATED,
+        "country": internship.get("country") or NOT_STATED,
         "location": internship.get("location") or NOT_STATED,
         "stipend": internship.get("stipend") or NOT_STATED,
         "duration": internship.get("duration") or NOT_STATED,

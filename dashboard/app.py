@@ -128,11 +128,31 @@ if "internscout_results" in st.session_state:
 
     st.divider()
     st.header(f"Internship Results: {searched_domain}")
-
     if results:
 
+        countries = sorted({
+            internship.get("country", "Not stated on source")
+            for internship in results
+            if internship.get("country")
+        })
+
+        country_options = ["All Countries"] + countries
+
+        selected_country = st.selectbox(
+            "Filter internships by country",
+            country_options
+        )
+
+        if selected_country == "All Countries":
+            filtered_results = results
+        else:
+            filtered_results = [
+                internship for internship in results
+                if internship.get("country") == selected_country
+            ]
+
         st.success(
-            f"Collected {len(results)} internship record(s) for "
+            f"Collected {len(filtered_results)} internship record(s) for "
             f"{searched_domain}."
         )
 
@@ -141,7 +161,7 @@ if "internscout_results" in st.session_state:
             "listing before applying. Missing information is not assumed."
         )
 
-        for index, internship in enumerate(results, start=1):
+        for index, internship in enumerate(filtered_results, start=1):
 
             title = internship.get("title", "Not stated on source")
             company = internship.get("company", "Not stated on source")
@@ -158,6 +178,10 @@ if "internscout_results" in st.session_state:
                         f"**Location:** "
                         f"{internship.get('location', 'Not stated on source')}"
                     )
+                    st.write(
+                        f"**Country:** "
+                        f"{internship.get('country', 'Not stated on source')}"
+                        )
 
                     st.write(
                         f"**Stipend:** "
@@ -210,7 +234,7 @@ if "internscout_results" in st.session_state:
                 with st.expander("View extracted evidence"):
                     display_evidence(internship.get("evidence", {}))
 
-        dataframe = pd.DataFrame(results)
+        dataframe = pd.DataFrame(filtered_results)
 
         st.download_button(
             label="⬇️ Download All Results as CSV",

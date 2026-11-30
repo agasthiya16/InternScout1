@@ -32,6 +32,8 @@ NOT_STATED = "Not stated on source"
 CSV_FIELDS = [
     "title",
     "company",
+    "category",
+    "country",
     "location",
     "stipend",
     "duration",
@@ -160,40 +162,60 @@ def process_webpages(webpages):
     return valid_internships
 
 
-def domain_matches(internship, domain):
-    searchable_text = " ".join([
-        internship.get("title", ""),
-        internship.get("company", ""),
-        internship.get("eligibility", ""),
-        internship.get("location", "")
-    ]).lower()
 
+def domain_matches(internship, domain):
     domain = domain.lower().strip()
 
     if not domain:
         return True
 
-    if domain in searchable_text:
-        return True
+    title = str(internship.get("title", "")).lower()
+    category = str(internship.get("category", "")).lower()
+    eligibility = str(internship.get("eligibility", "")).lower()
 
-    ignored_words = {
-        "intern", "internship", "development",
-        "developer", "engineering", "engineer",
-        "technology", "technologies", "programming",
-        "trainee", "training", "job", "jobs",
-        "work", "online", "remote"
+    evidence = internship.get("evidence", {})
+    evidence_text = str(evidence).lower()
+
+    searchable = " ".join([
+        title,
+        category,
+        eligibility,
+        evidence_text
+    ])
+
+    domain_aliases = {
+        "python development": ["python", "software", "backend"],
+        "python": ["python"],
+        "java development": ["java"],
+        "software engineering": ["software", "swe", "engineering"],
+        "software development": ["software", "development"],
+        "data science": ["data science", "data", "ai/ml", "data_ml"],
+        "artificial intelligence": ["artificial intelligence", "ai/ml", "machine learning"],
+        "ai/ml": ["ai/ml", "artificial intelligence", "machine learning"],
+        "machine learning": ["machine learning", "ai/ml"],
+        "cybersecurity": ["cybersecurity", "cyber security", "security"],
+        "electronics": ["electronics", "hardware", "silicon"],
+        "hardware": ["hardware", "silicon"],
+        "cloud computing": ["cloud", "backend", "infra"],
+        "product management": ["product management", "product"],
+        "product design": ["product design", "product designer"],
+        "web development": ["web development", "frontend", "software"],
+        "mobile development": ["mobile", "android", "ios"],
+        "quality assurance": ["quality assurance", "qa", "testing"],
+        "mechanical engineering": ["mechanical"],
+        "civil engineering": ["civil"],
+        "electrical engineering": ["electrical"],
+        "finance": ["finance", "accounting"],
+        "marketing": ["marketing"],
+        "human resources": ["human resources", "hr"],
+        "law": ["legal", "law"],
+        "healthcare": ["healthcare", "medical"],
+        "research": ["research"]
     }
 
-    keywords = [
-        word for word in re.findall(r"[a-zA-Z0-9]+", domain)
-        if word not in ignored_words
-    ]
+    aliases = domain_aliases.get(domain, [domain])
 
-    if not keywords:
-        return True
-
-    return any(keyword in searchable_text for keyword in keywords)
-
+    return any(alias in searchable for alias in aliases)
 
 
 def run_domain_search(domain, max_results=30):

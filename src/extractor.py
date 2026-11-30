@@ -82,7 +82,6 @@ def make_evidence(value, source, excerpt=None):
         "excerpt": clean_text(excerpt or value)[:500]
     }
 
-
 def make_record(
     title,
     company,
@@ -93,7 +92,9 @@ def make_record(
     fee_status,
     source_url,
     evidence,
-    deadline=NOT_STATED
+    deadline=NOT_STATED,
+    category=NOT_STATED,
+    country=NOT_STATED
 ):
     values = {
         "title": normalize_value(title),
@@ -102,7 +103,19 @@ def make_record(
         "stipend": normalize_value(stipend),
         "duration": normalize_value(duration),
         "eligibility": normalize_value(eligibility),
-        "deadline": normalize_value(deadline)
+        "deadline": normalize_value(deadline),
+        "category": normalize_value(category),
+        "country": {
+    "us": "United States",
+    "eu": "Europe",
+    "ca": "Canada",
+    "uk": "United Kingdom",
+    "in": "India",
+    "remote": "Remote"
+}.get(
+    normalize_value(country).lower(),
+    normalize_value(country)
+)
     }
 
     return {
@@ -381,10 +394,20 @@ def extract_tracker_json(data, source_url):
     Only records explicitly marked as open are included.
     """
 
+    is_active_jobs_feed = False
+
     if isinstance(data, dict):
+        is_active_jobs_feed = (
+            "jobs" in data
+            and isinstance(data.get("jobs"), list)
+        )
+
         listings = data.get(
-            "listings",
-            data.get("data", [])
+            "jobs",
+            data.get(
+                "listings",
+                data.get("data", [])
+            )
         )
 
     elif isinstance(data, list):
@@ -392,6 +415,8 @@ def extract_tracker_json(data, source_url):
 
     else:
         return []
+
+    
 
     if not isinstance(listings, list):
         return []
@@ -401,17 +426,18 @@ def extract_tracker_json(data, source_url):
     for item in listings:
         if not isinstance(item, dict):
             continue
-
-        # Exclude closed, expired and unknown-status records.
         status = clean_text(
             item.get("status", "")
         ).lower()
 
-        if status != "open":
+        if status:
+            if status != "open":
+                continue
+        elif not is_active_jobs_feed:
             continue
-
         title = normalize_value(item.get("title"))
         company = normalize_value(item.get("company"))
+        category = normalize_value(item.get("category"))
 
         if title == NOT_STATED or company == NOT_STATED:
             continue
@@ -524,7 +550,6 @@ def extract_tracker_json(data, source_url):
                 description
             )
         }
-
         records.append(make_record(
             title=title,
             company=company,
@@ -535,7 +560,9 @@ def extract_tracker_json(data, source_url):
             fee_status=fee_status,
             source_url=application_url,
             evidence=evidence,
-            deadline=deadline
+            deadline=deadline,
+            category=category,
+             country=item.get("country", NOT_STATED)
         ))
 
     return records
