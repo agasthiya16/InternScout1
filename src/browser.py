@@ -1,4 +1,4 @@
-
+from urllib.request import Request, urlopen
 import json
 from urllib.parse import (
     urljoin,
@@ -147,71 +147,47 @@ def fetch_webpage(url):
 
 
 def fetch_json_source(url):
-    """
-    Fetch a public JSON internship feed.
-
-    JSON is returned separately from HTML so that the extractor
-    can process the original structured data without converting it.
-    """
+    """Fetch a public JSON internship feed without launching a browser."""
 
     if not is_safe_public_url(url):
         log_error("Blocked an unsafe JSON source URL.")
         return None
 
     try:
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
+        request = Request(
+            url,
+            headers={
+                "User-Agent": "Mozilla/5.0 InternScout/1.0",
+                "Accept": "application/json"
+            }
+        )
 
-            try:
-                page = browser.new_page()
-                response = page.goto(
-                    url,
-                    wait_until="domcontentloaded",
-                    timeout=30000
-                )
+        with urlopen(request, timeout=30) as response:
+            if response.status != 200:
+                log_error("JSON source returned an unsuccessful response.")
+                return None
 
-                if response is None or response.status >= 400:
-                    log_error("JSON source returned no usable response.")
-                    return None
+            final_url = response.geturl()
 
-                if not is_safe_public_url(page.url):
-                    log_error("Blocked an unsafe JSON redirect.")
-                    return None
+            if not is_safe_public_url(final_url):
+                log_error("Blocked an unsafe JSON redirect.")
+                return None
 
-                content_type = response.headers.get(
-                    "content-type", ""
-                ).lower()
+            raw_data = response.read().decode("utf-8")
+            data = json.loads(raw_data)
 
-                if "json" not in content_type and not url.lower().endswith(".json"):
-                    log_error("The configured JSON source did not return JSON.")
-                    return None
+            if not isinstance(data, (list, dict)):
+                log_error("JSON source has an unsupported data structure.")
+                return None
 
-                raw_data = response.text()
-
-                data = json.loads(raw_data)
-
-                if not isinstance(data, (list, dict)):
-                    log_error("JSON source has an unsupported data structure.")
-                    return None
-
-                log_page_visit(page.url)
-
-                return data
-
-            finally:
-                browser.close()
-
-    except PlaywrightTimeoutError:
-        log_error("The JSON source took too long to load.")
-        return None
-
-    except json.JSONDecodeError:
-        log_error("The JSON source contains invalid JSON.")
-        return None
+            log_page_visit(final_url)
+            return data
 
     except Exception as error:
         log_error(f"JSON source error: {error}")
+        print(f"JSON source error: {error}")
         return None
+
 
 
 def extract_search_result_urls(html):
